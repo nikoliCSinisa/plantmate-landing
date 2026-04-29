@@ -25,3 +25,4 @@ Route::apiResource('seasons', SeasonController::class);
 
 Route::apiResource('notes', NoteController::class);
 Route::patch('notes/{note}/archive', [NoteController::class, 'archive']);
+Route::patch('notes/{note}/unarchive', [NoteController::class, 'unarchive']);

@@ -12,7 +12,7 @@ class GrowingAreaController extends Controller
      */
     public function index(Request $request)
     {
-        $query = GrowingArea::with('garden');
+        $query = GrowingArea::with(['garden', 'plantings']);
 
         if ($request->has('garden_id')) {
             $query->where('garden_id', $request->garden_id);

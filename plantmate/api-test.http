@@ -177,3 +177,8 @@ Accept: application/json
 
 GET {{baseUrl}}/notes
 Accept: application/json
+
+
+###
+PATCH http://127.0.0.1:8000/api/notes/1/unarchive
+Accept: application/json

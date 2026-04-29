@@ -90,12 +90,24 @@ class NoteController extends Controller
     }
 
     /**
-     * Archive the specified resource in storage.
+     * Archive note in storage.
      */
     public function archive(Note $note)
     {
         $note->update([
             'archived_at' => now(),
+        ]);
+
+        return response()->json($note);
+    }
+
+    /**
+     * Unarchive note in storage.
+     */
+    public function unarchive(Note $note)
+    {
+        $note->update([
+            'archived_at' => null,
         ]);
 
         return response()->json($note);
