@@ -1,0 +1,179 @@
+@baseUrl = http://127.0.0.1:8000/api
+
+GET {{baseUrl}}/gardens
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/gardens
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Suzanina bašta",
+  "location": "Sombor",
+  "garden_type": "mixed",
+  "soil_type": "crnica",
+  "climate_note": "Kontinentalna klima",
+  "size": 120
+}
+###
+
+GET {{baseUrl}}/gardens/1
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/areas
+Content-Type: application/json
+Accept: application/json
+
+{
+  "garden_id": 1,
+  "name": "Polje 1",
+  "type": "field",
+  "description": "Paradajz zona",
+  "position": 1
+}
+
+###
+
+POST {{baseUrl}}/gardens
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Suzanina bašta",
+  "location": "Sombor",
+  "garden_type": "mixed",
+  "soil_type": "crnica",
+  "climate_note": "Kontinentalna klima",
+  "size": 120
+}
+
+###
+
+GET {{baseUrl}}/gardens/1
+
+###
+
+GET {{baseUrl}}/areas?garden_id=1
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/plants
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Paradajz",
+  "latin_name": "Solanum lycopersicum",
+  "description": "Toploljubiva biljka koja voli sunčano mesto i redovno zalivanje.",
+  "sun_needs": "full_sun",
+  "water_needs": "medium",
+  "soil_preference": "plodno, dobro drenirano zemljište",
+  "sowing_months": "mart-april",
+  "harvest_months": "jul-septembar",
+  "common_pests": "lisne vaši, bela mušica",
+  "common_diseases": "plamenjača, pepelnica"
+}
+
+###
+
+GET {{baseUrl}}/plants
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/plantings
+Content-Type: application/json
+Accept: application/json
+
+{
+  "growing_area_id": 1,
+  "plant_id": 1,
+  "planted_at": "2026-04-15",
+  "expected_harvest_at": "2026-07-15",
+  "status": "active",
+  "notes": "Prva sadnja paradajza u Polju 1."
+}
+
+###
+
+GET {{baseUrl}}/plantings
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/seasons
+Content-Type: application/json
+Accept: application/json
+
+{
+  "garden_id": 1,
+  "name": "Proleće 2026",
+  "start_date": "2026-03-01",
+  "end_date": "2026-05-31",
+  "status": "active"
+}
+
+###
+
+GET {{baseUrl}}/seasons
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/plantings
+Content-Type: application/json
+Accept: application/json
+
+{
+  "growing_area_id": 1,
+  "plant_id": 1,
+  "season_id": 1,
+  "planted_at": "2026-04-15",
+  "expected_harvest_at": "2026-07-15",
+  "status": "active",
+  "notes": "Druga sadnja paradajza u istoj sezoni"
+}
+
+###
+
+GET {{baseUrl}}/plantings
+
+###
+
+POST {{baseUrl}}/notes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "garden_id": 1,
+  "growing_area_id": 1,
+  "planting_id": 2,
+  "season_id": 1,
+  "title": "Paradajz napreduje",
+  "content": "Biljke izgledaju zdravo. Treba proveriti vlagu zemlje za dva dana."
+}
+
+###
+
+GET {{baseUrl}}/notes
+Accept: application/json
+
+###
+
+PATCH {{baseUrl}}/notes/1/archive
+Accept: application/json
+
+###
+
+GET {{baseUrl}}/notes?archived=true
+Accept: application/json
+
+###
+
+GET {{baseUrl}}/notes
+Accept: application/json
