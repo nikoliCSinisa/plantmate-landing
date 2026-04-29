@@ -1,0 +1,16 @@
+# Ignore documentation / personal notes
+/docs
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+
+# Logs
+*.log
+
+# Env files (extra safety, iako već imaš u subfolderima)
+.env
