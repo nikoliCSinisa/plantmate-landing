@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Models\GrowingArea;
+use App\Models\Note;
 use App\Models\Plant;
 
 class Planting extends Model
@@ -12,6 +13,7 @@ class Planting extends Model
         'growing_area_id',
         'plant_id',
         'season_id',
+        'planting_year',
         'planted_at',
         'expected_harvest_at',
         'status',
@@ -31,5 +33,10 @@ class Planting extends Model
     public function season()
     {
         return $this->belongsTo(Season::class);
+    }
+
+    public function notes()
+    {
+        return $this->hasMany(Note::class);
     }
 }

@@ -12,7 +12,7 @@ class GrowingAreaController extends Controller
      */
     public function index(Request $request)
     {
-        $query = GrowingArea::with(['garden', 'plantings']);
+        $query = GrowingArea::with(['garden', 'plantings.plant']);
 
         if ($request->has('garden_id')) {
             $query->where('garden_id', $request->garden_id);
@@ -39,6 +39,7 @@ class GrowingAreaController extends Controller
             'name' => 'required|string|max:255',
             'type' => 'required|in:field,bed,greenhouse,other',
             'description' => 'nullable|string',
+            'has_space' => 'nullable|boolean',
             'position' => 'nullable|integer',
         ]);
 
@@ -68,7 +69,19 @@ class GrowingAreaController extends Controller
      */
     public function update(Request $request, GrowingArea $area)
     {
-        //
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'type' => 'sometimes|required|in:field,bed,greenhouse,other',
+            'description' => 'nullable|string',
+            'has_space' => 'nullable|boolean',
+            'position' => 'nullable|integer',
+        ]);
+
+        $area->update($validated);
+
+        return response()->json(
+            $area->load(['garden', 'plantings.plant'])
+        );
     }
 
     /**

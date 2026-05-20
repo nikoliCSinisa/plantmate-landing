@@ -12,7 +12,7 @@ class GardenController extends Controller
      */
     public function index()
     {
-        return Garden::all();
+        return Garden::with('growingAreas')->get();
     }
 
     /**
@@ -30,9 +30,17 @@ class GardenController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'owner_name' => 'nullable|string|max:255',
+            'owner_email' => 'nullable|email|max:255',
+            'owner_avatar' => 'nullable|string|max:255',
+            'owner_gender' => 'nullable|in:female,male,neutral',
             'location' => 'nullable|string|max:255',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'weather_location_label' => 'nullable|string|max:255',
             'garden_type' => 'required|in:classic,raised_beds,mixed',
             'soil_type' => 'nullable|string|max:255',
+            'climate' => 'nullable|string|max:255',
             'climate_note' => 'nullable|string',
             'size' => 'nullable|numeric',
         ]);
@@ -63,7 +71,26 @@ class GardenController extends Controller
      */
     public function update(Request $request, Garden $garden)
     {
-        //
+        $validated = $request->validate([
+            'name' => 'sometimes|string|max:255',
+            'owner_name' => 'nullable|string|max:255',
+            'owner_email' => 'nullable|email|max:255',
+            'owner_avatar' => 'nullable|string|max:255',
+            'owner_gender' => 'nullable|in:female,male,neutral',
+            'location' => 'nullable|string|max:255',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'weather_location_label' => 'nullable|string|max:255',
+            'garden_type' => 'sometimes|in:classic,raised_beds,mixed',
+            'soil_type' => 'nullable|string|max:255',
+            'climate' => 'nullable|string|max:255',
+            'climate_note' => 'nullable|string',
+            'size' => 'nullable|numeric',
+        ]);
+
+        $garden->update($validated);
+
+        return response()->json($garden);
     }
 
     /**
@@ -71,6 +98,10 @@ class GardenController extends Controller
      */
     public function destroy(Garden $garden)
     {
-        //
+        $garden->delete();
+
+        return response()->json([
+            'message' => 'Garden deleted successfully.',
+        ]);
     }
 }

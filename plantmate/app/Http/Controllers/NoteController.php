@@ -12,7 +12,7 @@ class NoteController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Note::with(['garden', 'growingArea', 'planting', 'season']);
+        $query = Note::with(['garden', 'growingArea', 'planting.plant', 'planting.growingArea', 'planting.season', 'season']);
 
         if ($request->has('garden_id')) {
             $query->where('garden_id', $request->garden_id);
@@ -26,10 +26,20 @@ class NoteController extends Controller
             $query->where('season_id', $request->season_id);
         }
 
+        if ($request->has('planting_id')) {
+            $query->where('planting_id', $request->planting_id);
+        }
+
+        if ($request->has('plant_id')) {
+            $query->whereHas('planting', function ($plantingQuery) use ($request) {
+                $plantingQuery->where('plant_id', $request->plant_id);
+            });
+        }
+
         if ($request->boolean('archived')) {
-            $query->whereNotNull('archived_at');
+            $query->where('is_archived', true);
         } else {
-            $query->whereNull('archived_at');
+            $query->where('is_archived', false);
         }
 
         return $query->latest()->get();
@@ -60,7 +70,7 @@ class NoteController extends Controller
         $note = Note::create($validated);
 
         return response()->json(
-            $note->load(['garden', 'growingArea', 'planting', 'season']),
+            $note->load(['garden', 'growingArea', 'planting.plant', 'planting.growingArea', 'planting.season', 'season']),
             201
         );
     }
@@ -70,7 +80,7 @@ class NoteController extends Controller
      */
     public function show(Note $note)
     {
-        return $note->load(['garden', 'growingArea', 'planting', 'season']);
+        return $note->load(['garden', 'growingArea', 'planting.plant', 'planting.growingArea', 'planting.season', 'season']);
     }
 
     /**
@@ -86,7 +96,20 @@ class NoteController extends Controller
      */
     public function update(Request $request, Note $note)
     {
-        //
+        $validated = $request->validate([
+            'garden_id' => 'sometimes|required|exists:gardens,id',
+            'growing_area_id' => 'nullable|exists:growing_areas,id',
+            'planting_id' => 'nullable|exists:plantings,id',
+            'season_id' => 'nullable|exists:seasons,id',
+            'title' => 'nullable|string|max:255',
+            'content' => 'sometimes|required|string',
+        ]);
+
+        $note->update($validated);
+
+        return response()->json(
+            $note->load(['garden', 'growingArea', 'planting.plant', 'planting.growingArea', 'planting.season', 'season'])
+        );
     }
 
     /**
@@ -95,10 +118,11 @@ class NoteController extends Controller
     public function archive(Note $note)
     {
         $note->update([
+            'is_archived' => true,
             'archived_at' => now(),
         ]);
 
-        return response()->json($note);
+        return response()->json($note->load(['garden', 'growingArea', 'planting.plant', 'planting.growingArea', 'planting.season', 'season']));
     }
 
     /**
@@ -107,10 +131,11 @@ class NoteController extends Controller
     public function unarchive(Note $note)
     {
         $note->update([
+            'is_archived' => false,
             'archived_at' => null,
         ]);
 
-        return response()->json($note);
+        return response()->json($note->load(['garden', 'growingArea', 'planting.plant', 'planting.growingArea', 'planting.season', 'season']));
     }
 
     /**
@@ -118,6 +143,8 @@ class NoteController extends Controller
      */
     public function destroy(Note $note)
     {
-        //
+        $note->delete();
+
+        return response()->noContent();
     }
 }

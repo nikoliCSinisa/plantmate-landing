@@ -2,6 +2,7 @@
 
 namespace App\Models;
 use App\Models\Garden;
+use App\Models\Note;
 use App\Models\Planting;
 
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,12 @@ class GrowingArea extends Model
         'name',
         'type',
         'description',
+        'has_space',
         'position',
+    ];
+
+    protected $casts = [
+        'has_space' => 'boolean',
     ];
     
     public function garden()
@@ -24,5 +30,10 @@ class GrowingArea extends Model
     public function plantings()
     {
         return $this->hasMany(Planting::class);
+    }
+
+    public function notes()
+    {
+        return $this->hasMany(Note::class);
     }
 }

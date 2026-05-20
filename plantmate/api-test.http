@@ -182,3 +182,134 @@ Accept: application/json
 ###
 PATCH http://127.0.0.1:8000/api/notes/1/unarchive
 Accept: application/json
+
+### Get all seasons
+GET http://127.0.0.1:8000/api/seasons
+Accept: application/json
+
+### Create archived season by default
+POST http://127.0.0.1:8000/api/seasons
+Accept: application/json
+Content-Type: application/json
+
+{
+  "garden_id": 1,
+  "name": "Spring 2026",
+  "start_date": "2026-03-01",
+  "end_date": "2026-05-31"
+}
+
+### Create active season
+POST http://127.0.0.1:8000/api/seasons
+Accept: application/json
+Content-Type: application/json
+
+{
+  "garden_id": 1,
+  "name": "Summer 2026",
+  "start_date": "2026-06-01",
+  "end_date": "2026-08-31",
+  "status": "active"
+}
+
+### Get active season for garden
+GET http://127.0.0.1:8000/api/seasons/active?garden_id=1
+Accept: application/json
+
+### Update season to active
+PATCH http://127.0.0.1:8000/api/seasons/1
+Accept: application/json
+Content-Type: application/json
+
+{
+  "status": "active"
+}
+
+### Invalid date validation
+POST http://127.0.0.1:8000/api/seasons
+Accept: application/json
+Content-Type: application/json
+
+{
+  "garden_id": 1,
+  "name": "Invalid Season",
+  "start_date": "2026-09-01",
+  "end_date": "2026-08-01"
+}
+
+### Delete season
+DELETE http://127.0.0.1:8000/api/seasons/1
+Accept: application/json
+
+### Seasons testing
+
+### Show existing season
+GET http://127.0.0.1:8000/api/seasons/5
+Accept: application/json
+
+### Update existing season
+PATCH http://127.0.0.1:8000/api/seasons/5
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Summer 2026 - updated"
+}
+
+### Delete existing season
+DELETE http://127.0.0.1:8000/api/seasons/5
+Accept: application/json
+
+### Get seasons
+GET http://127.0.0.1:8000/api/seasons
+Accept: application/json
+
+
+
+### Make season 3 active
+PATCH http://127.0.0.1:8000/api/seasons/3
+Accept: application/json
+Content-Type: application/json
+
+{
+  "status": "active"
+}
+
+### Make season 4 active
+PATCH http://127.0.0.1:8000/api/seasons/4
+Accept: application/json
+Content-Type: application/json
+
+{
+  "status": "active"
+}
+
+### Check all seasons
+GET http://127.0.0.1:8000/api/seasons
+Accept: application/json
+
+### Active season after switching
+GET http://127.0.0.1:8000/api/seasons/active?garden_id=1
+Accept: application/json
+
+### Invalid garden_id
+POST http://127.0.0.1:8000/api/seasons
+Accept: application/json
+Content-Type: application/json
+
+{
+  "garden_id": 999,
+  "name": "Invalid garden season"
+}
+
+### Duplicate testing
+POST http://127.0.0.1:8000/api/seasons
+Accept: application/json
+Content-Type: application/json
+
+{
+  "garden_id": 1,
+  "name": "Spring 2026",
+  "start_date": "2026-03-01",
+  "end_date": "2026-05-31"
+}

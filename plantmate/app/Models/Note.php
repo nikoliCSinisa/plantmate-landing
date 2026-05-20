@@ -17,7 +17,13 @@ class Note extends Model
         'season_id',
         'title',
         'content',
+        'is_archived',
         'archived_at',
+    ];
+
+    protected $casts = [
+        'is_archived' => 'boolean',
+        'archived_at' => 'datetime',
     ];
 
     public function garden()
