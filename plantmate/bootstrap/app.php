@@ -12,7 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'plant-admin' => \App\Http\Middleware\EnsurePlantAdminToken::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

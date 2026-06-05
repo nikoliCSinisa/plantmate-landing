@@ -11,9 +11,11 @@ class MockPlantProvider implements PlantProviderInterface
     ) {
     }
 
-    public function searchPlantByName(string $query): ?array
+    public function searchPlantsByName(string $query): array
     {
         $normalizedQuery = Plant::normalizeName($query);
+        $exactMatches = [];
+        $partialMatches = [];
 
         foreach ($this->plants() as $plant) {
             $commonName = Plant::normalizeName($plant['common_name'] ?? '');
@@ -26,11 +28,26 @@ class MockPlantProvider implements PlantProviderInterface
                 $commonName === $normalizedQuery ||
                 in_array($normalizedQuery, $scientificNames, true)
             ) {
-                return $plant;
+                $exactMatches[] = $plant;
+                continue;
+            }
+
+            if (
+                str_contains($commonName, $normalizedQuery) ||
+                collect($scientificNames)->contains(
+                    static fn (string $name) => str_contains($name, $normalizedQuery)
+                )
+            ) {
+                $partialMatches[] = $plant;
             }
         }
 
-        return null;
+        return [...$exactMatches, ...$partialMatches];
+    }
+
+    public function searchPlantByName(string $query): ?array
+    {
+        return $this->searchPlantsByName($query)[0] ?? null;
     }
 
     public function getPlantDetails(string|int $externalId): ?array

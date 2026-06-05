@@ -18,6 +18,11 @@ class Planting extends Model
         'expected_harvest_at',
         'status',
         'notes',
+        'awareness_snapshot',
+    ];
+
+    protected $casts = [
+        'awareness_snapshot' => 'array',
     ];
 
     public function growingArea()

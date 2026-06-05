@@ -2,18 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GrowingArea;
 use App\Models\Planting;
+use App\Models\Season;
+use App\Services\GardenAwarenessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 class PlantingController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        return Planting::with(['growingArea.garden', 'plant', 'season'])->get();
+        $query = Planting::with(['growingArea.garden', 'plant', 'season']);
+
+        if ($request->filled('garden_id')) {
+            $query->whereHas('growingArea', function ($growingAreaQuery) use ($request) {
+                $growingAreaQuery->where('garden_id', $request->query('garden_id'));
+            });
+        }
+
+        return $query->get();
     }
 
     /**
@@ -27,7 +39,7 @@ class PlantingController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, GardenAwarenessService $awarenessService)
     {
         $supportsPlantingYear = Schema::hasColumn('plantings', 'planting_year');
 
@@ -47,6 +59,18 @@ class PlantingController extends Controller
         if (!$supportsPlantingYear) {
             unset($validated['planting_year']);
         }
+
+        $area = GrowingArea::findOrFail($validated['growing_area_id']);
+        $this->validateSeasonGardenConsistency(
+            $area,
+            $validated['season_id'] ?? null,
+        );
+
+        $validated['awareness_snapshot'] = $awarenessService->buildSnapshot(
+            $area->garden_id,
+            $area->id,
+            $validated['plant_id'],
+        );
 
         $planting = Planting::create($validated);
 
@@ -75,7 +99,7 @@ class PlantingController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Planting $planting)
+    public function update(Request $request, Planting $planting, GardenAwarenessService $awarenessService)
     {
         $previousStatus = $planting->status;
         $supportsPlantingYear = Schema::hasColumn('plantings', 'planting_year');
@@ -97,6 +121,21 @@ class PlantingController extends Controller
             unset($validated['planting_year']);
         }
 
+        $area = array_key_exists('growing_area_id', $validated)
+            ? GrowingArea::findOrFail($validated['growing_area_id'])
+            : $planting->growingArea()->firstOrFail();
+        $seasonId = array_key_exists('season_id', $validated)
+            ? $validated['season_id']
+            : $planting->season_id;
+
+        $this->validateSeasonGardenConsistency($area, $seasonId);
+
+        $validated['awareness_snapshot'] = $awarenessService->buildSnapshot(
+            $area->garden_id,
+            $area->id,
+            $validated['plant_id'] ?? $planting->plant_id,
+        );
+
         $planting->update($validated);
 
         if (
@@ -115,6 +154,27 @@ class PlantingController extends Controller
         return response()->json(
             $planting->load(['growingArea', 'plant', 'season'])
         );
+    }
+
+    private function validateSeasonGardenConsistency(
+        GrowingArea $area,
+        ?int $seasonId,
+    ): void {
+        if ($seasonId === null) {
+            return;
+        }
+
+        $season = Season::findOrFail($seasonId);
+
+        if ($season->garden_id === $area->garden_id) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'season_id' => [
+                'The selected season must belong to the same garden as the growing area.',
+            ],
+        ]);
     }
 
     /**

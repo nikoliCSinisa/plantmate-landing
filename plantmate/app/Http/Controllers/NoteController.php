@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GrowingArea;
 use App\Models\Note;
+use App\Models\Planting;
+use App\Models\Season;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class NoteController extends Controller
 {
@@ -67,6 +71,13 @@ class NoteController extends Controller
             'content' => 'required|string',
         ]);
 
+        $this->validateGardenScopedReferences(
+            $validated['garden_id'],
+            $validated['growing_area_id'] ?? null,
+            $validated['planting_id'] ?? null,
+            $validated['season_id'] ?? null,
+        );
+
         $note = Note::create($validated);
 
         return response()->json(
@@ -104,6 +115,26 @@ class NoteController extends Controller
             'title' => 'nullable|string|max:255',
             'content' => 'sometimes|required|string',
         ]);
+
+        $gardenId = array_key_exists('garden_id', $validated)
+            ? $validated['garden_id']
+            : $note->garden_id;
+        $growingAreaId = array_key_exists('growing_area_id', $validated)
+            ? $validated['growing_area_id']
+            : $note->growing_area_id;
+        $plantingId = array_key_exists('planting_id', $validated)
+            ? $validated['planting_id']
+            : $note->planting_id;
+        $seasonId = array_key_exists('season_id', $validated)
+            ? $validated['season_id']
+            : $note->season_id;
+
+        $this->validateGardenScopedReferences(
+            $gardenId,
+            $growingAreaId,
+            $plantingId,
+            $seasonId,
+        );
 
         $note->update($validated);
 
@@ -146,5 +177,49 @@ class NoteController extends Controller
         $note->delete();
 
         return response()->noContent();
+    }
+
+    private function validateGardenScopedReferences(
+        int $gardenId,
+        ?int $growingAreaId,
+        ?int $plantingId,
+        ?int $seasonId,
+    ): void {
+        if ($growingAreaId !== null) {
+            $growingArea = GrowingArea::findOrFail($growingAreaId);
+
+            if ($growingArea->garden_id !== $gardenId) {
+                throw ValidationException::withMessages([
+                    'growing_area_id' => [
+                        'The selected growing area must belong to the same garden as the note.',
+                    ],
+                ]);
+            }
+        }
+
+        if ($plantingId !== null) {
+            $planting = Planting::with('growingArea')->findOrFail($plantingId);
+            $plantingGardenId = $planting->growingArea?->garden_id;
+
+            if ($plantingGardenId !== $gardenId) {
+                throw ValidationException::withMessages([
+                    'planting_id' => [
+                        'The selected planting must belong to the same garden as the note.',
+                    ],
+                ]);
+            }
+        }
+
+        if ($seasonId !== null) {
+            $season = Season::findOrFail($seasonId);
+
+            if ($season->garden_id !== $gardenId) {
+                throw ValidationException::withMessages([
+                    'season_id' => [
+                        'The selected season must belong to the same garden as the note.',
+                    ],
+                ]);
+            }
+        }
     }
 }

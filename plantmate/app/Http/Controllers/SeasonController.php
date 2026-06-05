@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Season;
+use App\Services\SeasonArchiveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -43,7 +44,7 @@ class SeasonController extends Controller
             'name' => 'required|string|max:255',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
-            'status' => 'nullable|in:active,archived',
+            'status' => 'nullable|in:' . implode(',', Season::statuses()),
         ]);
 
         $seasonExists = Season::where('garden_id', $validated['garden_id'])
@@ -58,13 +59,13 @@ class SeasonController extends Controller
             ]);
         }
 
-        $validated['status'] = $validated['status'] ?? 'active';
+        $validated['status'] = $validated['status'] ?? Season::STATUS_ACTIVE;
 
         $season = DB::transaction(function () use ($validated) {
-            if ($validated['status'] === 'active') {
+            if ($validated['status'] === Season::STATUS_ACTIVE) {
                 Season::where('garden_id', $validated['garden_id'])
-                    ->where('status', 'active')
-                    ->update(['status' => 'archived']);
+                    ->where('status', Season::STATUS_ACTIVE)
+                    ->update(['status' => Season::STATUS_INACTIVE]);
             }
 
             return Season::create($validated);
@@ -86,6 +87,13 @@ class SeasonController extends Controller
         );
     }
 
+    public function archivePreview(Season $season, SeasonArchiveService $archiveService)
+    {
+        return response()->json(
+            $archiveService->buildPreview($season)
+        );
+    }
+
     /**
      * Show the form for editing the specified resource.
      */
@@ -103,7 +111,7 @@ class SeasonController extends Controller
             'name' => 'sometimes|string|max:255',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
-            'status' => 'nullable|in:active,archived',
+            'status' => 'nullable|in:' . implode(',', Season::statuses()),
         ]);
 
         if (array_key_exists('status', $validated) && $validated['status'] === null) {
@@ -111,29 +119,11 @@ class SeasonController extends Controller
         }
 
         $season = DB::transaction(function () use ($season, $validated) {
-            if (($validated['status'] ?? null) === 'active') {
+            if (($validated['status'] ?? null) === Season::STATUS_ACTIVE) {
                 Season::where('garden_id', $season->garden_id)
                     ->where('id', '!=', $season->id)
-                    ->where('status', 'active')
-                    ->update(['status' => 'archived']);
-            }
-
-            if (($validated['status'] ?? null) === 'archived' && $season->status === 'active') {
-                $hasOtherActiveSeason = Season::where('garden_id', $season->garden_id)
-                    ->where('id', '!=', $season->id)
-                    ->where('status', 'active')
-                    ->exists();
-
-                if (! $hasOtherActiveSeason) {
-                    return response()->json([
-                        'message' => 'At least one active season is required for this garden.',
-                        'errors' => [
-                            'status' => [
-                                'At least one active season is required for this garden.',
-                            ],
-                        ],
-                    ], 422);
-                }
+                    ->where('status', Season::STATUS_ACTIVE)
+                    ->update(['status' => Season::STATUS_INACTIVE]);
             }
 
             $season->update($validated);
@@ -148,6 +138,26 @@ class SeasonController extends Controller
         return response()->json(
             $season->load('garden')->loadCount('plantings')
         );
+    }
+
+    public function archive(Request $request, Season $season, SeasonArchiveService $archiveService)
+    {
+        $validated = $request->validate([
+            'plantings' => 'nullable|array',
+            'plantings.*.id' => 'required|integer',
+            'plantings.*.action' => 'required|string',
+            'notes' => 'nullable|array',
+            'notes.*.id' => 'required|integer',
+            'notes.*.action' => 'required|string',
+        ]);
+
+        $season = $archiveService->archiveSeason(
+            $season,
+            $validated['plantings'] ?? [],
+            $validated['notes'] ?? [],
+        );
+
+        return response()->json($season);
     }
 
     /**
@@ -169,7 +179,7 @@ class SeasonController extends Controller
     {
         $query = Season::with('garden')
             ->withCount('plantings')
-            ->where('status', 'active');
+            ->where('status', Season::STATUS_ACTIVE);
 
         if ($request->filled('garden_id')) {
             $query->where('garden_id', $request->query('garden_id'));

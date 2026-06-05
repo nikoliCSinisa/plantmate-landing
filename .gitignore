@@ -14,3 +14,14 @@ Thumbs.db
 
 # Env files (extra safety, iako već imaš u subfolderima)
 .env
+
+# Node / Next
+node_modules/
+.next/
+out/
+dist/
+.vercel/
+
+# PlantMate admin
+plantmate-admin/node_modules/
+plantmate-admin/.next/

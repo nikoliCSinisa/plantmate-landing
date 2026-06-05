@@ -16,10 +16,13 @@ class GrowingArea extends Model
         'description',
         'has_space',
         'position',
+        'merged_into_growing_area_id',
+        'merged_at',
     ];
 
     protected $casts = [
         'has_space' => 'boolean',
+        'merged_at' => 'datetime',
     ];
     
     public function garden()
@@ -35,5 +38,15 @@ class GrowingArea extends Model
     public function notes()
     {
         return $this->hasMany(Note::class);
+    }
+
+    public function mergedIntoArea()
+    {
+        return $this->belongsTo(self::class, 'merged_into_growing_area_id');
+    }
+
+    public function mergedAreas()
+    {
+        return $this->hasMany(self::class, 'merged_into_growing_area_id');
     }
 }
